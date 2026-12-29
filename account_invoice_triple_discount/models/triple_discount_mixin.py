@@ -6,6 +6,7 @@
 import functools
 
 from odoo import api, fields, models
+from odoo.tools import float_round
 
 
 class TripleDiscountMixin(models.AbstractModel):
@@ -63,7 +64,14 @@ class TripleDiscountMixin(models.AbstractModel):
         aggregated_discount = (
             1 - functools.reduce((lambda x, y: x * y), discount_values)
         ) * 100
-        return aggregated_discount
+        # The product leaves float noise (10% gives 9.999999999999998). N-decimal
+        # discounts combine into at most len(discounts) * (N + 2) - 2 decimals,
+        # so rounding there drops the noise and keeps the exact value.
+        decimals = self.env["decimal.precision"].precision_get("Discount")
+        return float_round(
+            aggregated_discount,
+            precision_digits=len(discount_values) * (decimals + 2) - 2,
+        )
 
     @api.model
     def _get_multiple_discount_field_names(self):

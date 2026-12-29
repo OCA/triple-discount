@@ -181,6 +181,17 @@ class TestInvoiceTripleDiscount(BaseCommon):
         self.assertEqual(invoice_line.discount1, 100)
         self.assertEqual(invoice_line.discount, 100)
 
+    def test_08_total_discount_without_float_noise(self):
+        """The total discount keeps its exact value, without float noise"""
+        invoice = self.create_simple_invoice(100)
+        invoice_line = invoice.invoice_line_ids[0]
+        invoice_line.discount1 = 10
+        self.assertEqual(invoice_line.discount, 10.0)
+        invoice_line.write({"discount1": 5, "discount2": 9, "discount3": 13})
+        self.assertEqual(invoice_line.discount, 24.7885)
+        invoice_line.write({"discount1": -5, "discount2": 0, "discount3": 0})
+        self.assertEqual(invoice_line.discount, -5.0)
+
     def test_09_create_with_main_discount(self):
         """
         Tests if creating a invoice line with main discount field
